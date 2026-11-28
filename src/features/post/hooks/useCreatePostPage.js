@@ -356,30 +356,38 @@ const useCreatePostPage = ({ postId, isEditMode, onSuccess } = {}) => {
       return false
     }
 
-    const collectHashtagsFromUnknown = (node, depth = 0) => {
+    const collectHashtagsFromUnknown = (node, depth = 0, insideHashtagField = false) => {
       if (depth > 6 || node === null || node === undefined) return []
 
       const parsedNode = parseMaybeJsonString(node)
 
       if (typeof parsedNode === 'string') {
+        if (isSystemText(parsedNode)) return []
         const directHashTags = extractHashtagsFromText(parsedNode)
         if (directHashTags.length > 0) return directHashTags
 
-        // Handle "tag1, tag2" or "tag1 tag2" style values when field is hashtag-like.
-        return normalizeHashtagString(parsedNode)
+        // Only split plain words into hashtags when reading explicitly from a hashtag field.
+        return insideHashtagField ? normalizeHashtagString(parsedNode) : []
       }
 
       if (Array.isArray(parsedNode)) {
-        return parsedNode.flatMap((item) => collectHashtagsFromUnknown(item, depth + 1))
+        return parsedNode.flatMap((item) => collectHashtagsFromUnknown(item, depth + 1, insideHashtagField))
       }
 
       if (typeof parsedNode === 'object') {
         const hashtagKeys = ['hashtags', 'hash_tags', 'suggestedHashtags', 'tags', 'keywords']
 
-        const fromHashtagKeys = hashtagKeys.flatMap((key) => collectHashtagsFromUnknown(parsedNode[key], depth + 1))
+        const fromHashtagKeys = hashtagKeys.flatMap((key) =>
+          collectHashtagsFromUnknown(parsedNode[key], depth + 1, true)
+        )
         if (fromHashtagKeys.length > 0) return fromHashtagKeys
 
-        return Object.values(parsedNode).flatMap((value) => collectHashtagsFromUnknown(value, depth + 1))
+        const containerKeys = ['data', 'result', 'captions', 'generatedCaptions', 'suggestions', 'results', 'caption']
+        return containerKeys.flatMap((key) =>
+          parsedNode[key] !== undefined
+            ? collectHashtagsFromUnknown(parsedNode[key], depth + 1, false)
+            : []
+        )
       }
 
       return []
@@ -615,19 +623,22 @@ const useCreatePostPage = ({ postId, isEditMode, onSuccess } = {}) => {
 
       toast.success('Đã sinh nội dung AI, hãy chọn caption và hashtags phù hợp.')
 
-      if (hashtags.length > 0) {
-        setHashtags(hashtags.join(' '))
-      } else if (!aiOptions.includeHashtags) {
+      if (!aiOptions.includeHashtags) {
         // Xóa hashtag cũ nếu user chọn không kèm hashtag
         setHashtags('')
       }
 
       return true
     } catch (error) {
-      const isTimeout = /timeout|timed out|exceeded/i.test(error?.message || '')
+      const status = Number(error?.status || 0)
+      const rawMsg = error?.details?.error || error?.message || ''
+      const isTimeout = status === 504 || /timeout|timed out|exceeded/i.test(`${error?.message || ''} ${rawMsg}`)
+      const isRateLimitOrBusy = status === 429 || status === 502 || status === 503 || /\b(429|502|503)\b/i.test(rawMsg)
       const message = isTimeout
-        ? 'AI xử lý hơi lâu, bạn thử lại sau vài giây hoặc giảm số ảnh.'
-        : (error?.message || 'Khong the sinh caption. Vui long thu lai.')
+        ? 'AI xử lý hơi lâu hoặc đang khởi động lại, bạn thử lại sau vài giây hoặc giảm số ảnh.'
+        : isRateLimitOrBusy
+          ? 'Dịch vụ AI đang khởi động lại hoặc tạm quá tải, vui lòng thử lại sau vài giây.'
+          : (error?.message || 'Khong the sinh caption. Vui long thu lai.')
       toast.error(message)
       return false
     } finally {

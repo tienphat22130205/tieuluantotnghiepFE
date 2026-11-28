@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import DatePicker from 'react-datepicker'
 import 'react-datepicker/dist/react-datepicker.css'
+import ModerationReasonSelector from './ModerationReasonSelector'
+import { USER_BAN_REASON_KEYS } from '../constants/moderationReasons'
+import { usePreferences } from '@/context/PreferencesContext'
 
 const BanUserModal = ({ isOpen, user, isSubmitting, onCancel, onSubmit }) => {
+  const { t } = usePreferences()
   const [reason, setReason] = useState('')
   const [durationHours, setDurationHours] = useState('')
   const [banDate, setBanDate] = useState(null)
@@ -70,13 +74,14 @@ const BanUserModal = ({ isOpen, user, isSubmitting, onCancel, onSubmit }) => {
 
         <div className="space-y-3 px-5 py-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Lý do khóa</label>
-            <textarea
+            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Lý do khóa</label>
+            <ModerationReasonSelector
               value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              rows={3}
-              placeholder="Ví dụ: Vi phạm quy định cộng đồng"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+              onChange={setReason}
+              reasonKeys={USER_BAN_REASON_KEYS}
+              disabled={isSubmitting}
+              selectLabel={t('admin.selectBanReason')}
+              customPlaceholder={t('admin.enterCustomBanReason')}
             />
             {reasonError && <p className="mt-1 text-xs text-rose-600">{reasonError}</p>}
           </div>

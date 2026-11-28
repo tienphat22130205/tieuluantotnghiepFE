@@ -89,7 +89,9 @@
     "empty": "Không có thông báo nào",
     "emptySub": "Khi có thông báo hoặc tương tác mới, chúng sẽ xuất hiện ở đây.",
     "new": "Mới",
-    "earlier": "Trước đó"
+    "earlier": "Trước đó",
+    "loadMore": "Xem thêm thông báo",
+    "loadingMore": "Đang tải thêm..."
   },
   "chat": {
     "title": "Đoạn chat",
@@ -419,7 +421,43 @@
     "noTrendingData": "Không có bài viết trending.",
     "engagementScore": "Điểm tương tác",
     "engagementTrendChart": "Thống kê tương tác theo thời gian",
-    "quantity": "Số lượng"
+    "quantity": "Số lượng",
+    "aiStatus": "Đánh giá AI",
+    "aiApproved": "An toàn",
+    "aiFlagged": "AI gắn cờ",
+    "aiReviewedSafe": "Đã duyệt an toàn",
+    "onlyFlaggedPosts": "Chỉ bài AI gắn cờ",
+    "sortFlaggedFirst": "AI gắn cờ ưu tiên",
+    "approveFlaggedPost": "Xác nhận an toàn (gỡ cờ AI)",
+    "aiSafetyScore": "Điểm an toàn AI",
+    "aiModerationReasons": "Chi tiết cảnh báo từ AI",
+    "approveFlaggedSuccess": "Đã xác nhận bài viết an toàn và gỡ cờ AI.",
+    "approveFlaggedError": "Không thể xác nhận bài viết an toàn.",
+    "selectDeleteReason": "-- Chọn lý do vi phạm --",
+    "enterCustomReason": "Nhập lý do đặc biệt...",
+    "customReasonOption": "Lý do khác (tự nhập tay)...",
+    "selectBanReason": "-- Chọn lý do khóa phổ biến --",
+    "enterCustomBanReason": "Nhập lý do khóa đặc biệt...",
+    "onlyFlaggedComments": "Chỉ bình luận AI gắn cờ",
+    "approveFlaggedComment": "Xác nhận bình luận an toàn (gỡ cờ AI)",
+    "approveFlaggedCommentSuccess": "Đã xác nhận bình luận an toàn và gỡ cờ AI.",
+    "approveFlaggedCommentError": "Không thể xác nhận bình luận an toàn.",
+    "postModerationReasons": {
+      "toxicHarassment": "Ngôn từ thù ghét, xúc phạm hoặc công kích cá nhân",
+      "spamScam": "Nội dung spam, quảng cáo rác hoặc lừa đảo",
+      "misinformation": "Thông tin sai sự thật, xuyên tạc hoặc gây hiểu lầm",
+      "nsfwSensitive": "Nội dung nhạy cảm, phản cảm (NSFW)",
+      "violence": "Kích động bạo lực hoặc hành vi nguy hiểm",
+      "illegalGoods": "Liên quan đến hàng cấm hoặc vi phạm pháp luật",
+      "copyrightPrivacy": "Vi phạm bản quyền hoặc xâm phạm quyền riêng tư"
+    },
+    "userBanReasons": {
+      "repeatedViolations": "Vi phạm tiêu chuẩn cộng đồng nhiều lần",
+      "severeHarassment": "Quấy rối, đe dọa hoặc công kích người dùng khác",
+      "spamScamAccount": "Tài khoản phát tán spam, lừa đảo hoặc mã độc",
+      "impersonation": "Giả mạo danh tính hoặc mạo danh quản trị viên",
+      "illegalActivity": "Đăng tải hoặc buôn bán nội dung/hàng hóa bị cấm"
+    }
   },
   "story": {
     "title": "Tin",

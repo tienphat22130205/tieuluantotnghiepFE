@@ -18,6 +18,7 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
     sortBy: 'createdAt',
     search: '',
     filterDeleted: false,
+    filterFlagged: false,
   })
   const [postsPagination, setPostsPagination] = useState({
     page: 1,
@@ -33,6 +34,7 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
   const [busyCommentId, setBusyCommentId] = useState(null)
   const [commentsFilters, setCommentsFilters] = useState({
     search: '',
+    filterFlagged: false,
   })
   const [commentsPagination, setCommentsPagination] = useState({
     page: 1,
@@ -58,6 +60,7 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
           sortBy: postsFilters.sortBy,
           search: postsFilters.search,
           filterDeleted: postsFilters.filterDeleted,
+          filterFlagged: postsFilters.filterFlagged,
         })
 
         if (!isMounted) return
@@ -89,6 +92,7 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
     postsFilters.sortBy,
     postsFilters.search,
     postsFilters.filterDeleted,
+    postsFilters.filterFlagged,
   ])
 
   // Load Comments List
@@ -106,6 +110,7 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
           page: commentsPagination.page,
           limit: commentsPagination.limit,
           search: commentsFilters.search,
+          filterFlagged: commentsFilters.filterFlagged,
         })
 
         if (!isMounted) return
@@ -130,7 +135,7 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
     return () => {
       isMounted = false
     }
-  }, [activeSection, commentsPagination.limit, commentsPagination.page, commentsFilters.search])
+  }, [activeSection, commentsPagination.limit, commentsPagination.page, commentsFilters.search, commentsFilters.filterFlagged])
 
   // Real-time synchronization for Posts and Comments moderation
   useEffect(() => {
@@ -142,6 +147,9 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
     const handlePostCreated = (payload) => {
       const newPost = payload?.post
       if (!newPost?.id) return
+      if (postsFilters.filterFlagged && newPost?.aiModeration?.decision !== 'FLAGGED_FOR_REVIEW') {
+        return
+      }
 
       setPosts((prev) => {
         const exists = prev.some((p) => p.id === newPost.id)
@@ -152,6 +160,17 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
         ...prev,
         totalItems: prev.totalItems + 1,
       }))
+    }
+
+    const handlePostApproved = (payload) => {
+      const { postId, aiModeration } = payload || {}
+      if (!postId) return
+
+      setPosts((prev) =>
+        prev
+          .map((p) => (p.id === postId ? { ...p, aiModeration: aiModeration || { ...p.aiModeration, decision: 'APPROVED', reviewedByModerator: true } } : p))
+          .filter((p) => (postsFilters.filterFlagged ? p.aiModeration?.decision === 'FLAGGED_FOR_REVIEW' : true))
+      )
     }
 
     const handlePostDeleted = (payload) => {
@@ -172,6 +191,9 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
     const handleCommentCreated = (payload) => {
       const newComment = payload?.comment
       if (!newComment?.id) return
+      if (commentsFilters.filterFlagged && newComment?.aiModeration?.decision !== 'FLAGGED_FOR_REVIEW') {
+        return
+      }
 
       setComments((prev) => {
         const exists = prev.some((c) => c.id === newComment.id)
@@ -182,6 +204,24 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
         ...prev,
         totalItems: prev.totalItems + 1,
       }))
+    }
+
+    const handleCommentApproved = (payload) => {
+      const { commentId, aiModeration } = payload || {}
+      if (!commentId) return
+
+      setComments((prev) =>
+        prev
+          .map((c) =>
+            c.id === commentId
+              ? {
+                  ...c,
+                  aiModeration: aiModeration || { ...c.aiModeration, decision: 'APPROVED', reviewedByModerator: true },
+                }
+              : c
+          )
+          .filter((c) => (commentsFilters.filterFlagged ? c.aiModeration?.decision === 'FLAGGED_FOR_REVIEW' : true))
+      )
     }
 
     const handleCommentDeleted = (payload) => {
@@ -196,47 +236,41 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
     }
 
     socket.on('admin:post_created', handlePostCreated)
+    socket.on('admin:post_approved', handlePostApproved)
     socket.on('admin:post_deleted', handlePostDeleted)
     socket.on('admin:comment_created', handleCommentCreated)
+    socket.on('admin:comment_approved', handleCommentApproved)
     socket.on('admin:comment_deleted', handleCommentDeleted)
 
     return () => {
       socket.off('admin:post_created', handlePostCreated)
+      socket.off('admin:post_approved', handlePostApproved)
       socket.off('admin:post_deleted', handlePostDeleted)
       socket.off('admin:comment_created', handleCommentCreated)
+      socket.off('admin:comment_approved', handleCommentApproved)
       socket.off('admin:comment_deleted', handleCommentDeleted)
     }
-  }, [token, postsFilters.filterDeleted])
+  }, [token, postsFilters.filterDeleted, postsFilters.filterFlagged, commentsFilters.filterFlagged])
 
   const handleRefreshPosts = useCallback(async () => {
     setIsPostsLoading(true)
     setPostsError('')
 
     try {
-      if (isAdmin) {
-        const response = await adminModerationService.listManagedPosts({
-          page: postsPagination.page,
-          limit: postsPagination.limit,
-          sortBy: postsFilters.sortBy,
-          search: postsFilters.search,
-          filterDeleted: postsFilters.filterDeleted,
-        })
+      const response = await adminModerationService.listManagedPosts({
+        page: postsPagination.page,
+        limit: postsPagination.limit,
+        sortBy: postsFilters.sortBy,
+        search: postsFilters.search,
+        filterDeleted: isAdmin ? postsFilters.filterDeleted : false,
+        filterFlagged: postsFilters.filterFlagged,
+      })
 
-        setPosts(response.posts)
-        setPostsPagination((prev) => ({
-          ...prev,
-          ...response.pagination,
-        }))
-      } else {
-        const recentPosts = await adminModerationService.listRecentPosts()
-        setPosts(recentPosts)
-        setPostsPagination((prev) => ({
-          ...prev,
-          page: 1,
-          totalItems: recentPosts.length,
-          totalPages: 1,
-        }))
-      }
+      setPosts(response.posts)
+      setPostsPagination((prev) => ({
+        ...prev,
+        ...response.pagination,
+      }))
     } catch (error) {
       setPostsError(error?.message || 'Không thể tải danh sách bài viết để quản lý.')
     } finally {
@@ -249,6 +283,7 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
     postsFilters.sortBy,
     postsFilters.search,
     postsFilters.filterDeleted,
+    postsFilters.filterFlagged,
   ])
 
   const handleDeletePost = useCallback(
@@ -271,6 +306,43 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
       }
     },
     []
+  )
+
+  const handleApprovePost = useCallback(
+    async (postId) => {
+      if (!postId) return
+
+      setBusyPostId(postId)
+      setPostsError('')
+
+      try {
+        const res = await adminModerationService.approveFlaggedPostByModerator(postId)
+        const updatedModeration = res?.data?.aiModeration
+        setPosts((prevPosts) =>
+          prevPosts
+            .map((post) =>
+              post.id === postId
+                ? {
+                    ...post,
+                    aiModeration: updatedModeration || {
+                      ...post.aiModeration,
+                      decision: 'APPROVED',
+                      reviewedByModerator: true,
+                    },
+                  }
+                : post
+            )
+            .filter((post) => (postsFilters.filterFlagged ? post.aiModeration?.decision === 'FLAGGED_FOR_REVIEW' : true))
+        )
+        toast.success('Đã xác nhận bài viết an toàn và gỡ cờ cảnh báo AI.', { autoClose: 2200 })
+      } catch (error) {
+        setPostsError(error?.message || 'Không thể xác nhận bài viết an toàn.')
+        toast.error(error?.message || 'Không thể xác nhận bài viết an toàn.', { autoClose: 2800 })
+      } finally {
+        setBusyPostId(null)
+      }
+    },
+    [postsFilters.filterFlagged]
   )
 
   const handlePostsPageChange = useCallback((nextPage) => {
@@ -301,6 +373,7 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
         page: commentsPagination.page,
         limit: commentsPagination.limit,
         search: commentsFilters.search,
+        filterFlagged: commentsFilters.filterFlagged,
       })
       setComments(response.comments)
       setCommentsPagination((prev) => ({ ...prev, ...response.pagination }))
@@ -309,7 +382,7 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
     } finally {
       setIsCommentsLoading(false)
     }
-  }, [commentsPagination.page, commentsPagination.limit, commentsFilters.search])
+  }, [commentsPagination.page, commentsPagination.limit, commentsFilters.search, commentsFilters.filterFlagged])
 
   const handleDeleteComment = useCallback(async (comment, reason) => {
     if (!comment?.postId || !comment?.id || !reason?.trim()) return
@@ -338,6 +411,43 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
     }
   }, [])
 
+  const handleApproveComment = useCallback(async (comment) => {
+    if (!comment?.postId || !comment?.id) return
+
+    setBusyCommentId(comment.id)
+    setCommentsError('')
+
+    try {
+      const res = await adminModerationService.approveFlaggedCommentByModerator({
+        postId: comment.postId,
+        commentId: comment.id,
+      })
+      const updatedModeration = res?.data?.aiModeration
+      setComments((prevComments) =>
+        prevComments
+          .map((item) =>
+            item.id === comment.id
+              ? {
+                  ...item,
+                  aiModeration: updatedModeration || {
+                    ...item.aiModeration,
+                    decision: 'APPROVED',
+                    reviewedByModerator: true,
+                  },
+                }
+              : item
+          )
+          .filter((item) => (commentsFilters.filterFlagged ? item.aiModeration?.decision === 'FLAGGED_FOR_REVIEW' : true))
+      )
+      toast.success('Đã xác nhận bình luận an toàn và gỡ cờ cảnh báo AI.', { autoClose: 2200 })
+    } catch (error) {
+      setCommentsError(error?.message || 'Không thể xác nhận bình luận an toàn.')
+      toast.error(error?.message || 'Không thể xác nhận bình luận an toàn.', { autoClose: 2800 })
+    } finally {
+      setBusyCommentId(null)
+    }
+  }, [commentsFilters.filterFlagged])
+
   const handleCommentsPageChange = useCallback((nextPage) => {
     setCommentsPagination((prev) => {
       const totalPages = Number(prev.totalPages || 1)
@@ -364,6 +474,7 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
     postsPagination,
     handleRefreshPosts,
     handleDeletePost,
+    handleApprovePost,
     handlePostsPageChange,
     handlePostsFiltersChange,
     comments,
@@ -374,6 +485,7 @@ export const useAdminModeration = ({ activeSection, isAdmin }) => {
     commentsPagination,
     handleRefreshComments,
     handleDeleteComment,
+    handleApproveComment,
     handleCommentsPageChange,
     handleCommentsFiltersChange,
   }

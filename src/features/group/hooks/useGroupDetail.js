@@ -64,15 +64,26 @@ const useGroupDetail = (groupId) => {
     rawRole === 'admin'
   )
 
-  // Fetch initial group info & posts/members/etc.
+  const isCurrentGroupLoaded = Boolean(
+    currentGroup && String(currentGroup._id || currentGroup.id) === String(groupId)
+  )
+  const canAccessContent = Boolean(
+    isCurrentGroupLoaded && (currentGroup.privacy !== 'private' || isJoined)
+  )
+
+  // Fetch group detail first, then load group content only if accessible
   const loadGroupData = useCallback(() => {
     if (!groupId) return
     dispatch(fetchGroupDetail(groupId))
+  }, [dispatch, groupId])
+
+  useEffect(() => {
+    if (!groupId || !canAccessContent) return
     dispatch(fetchGroupPosts({ groupId }))
     dispatch(fetchGroupMembers({ groupId }))
     dispatch(fetchGroupPolls(groupId))
     dispatch(fetchGroupEvents(groupId))
-  }, [dispatch, groupId])
+  }, [dispatch, groupId, canAccessContent])
 
   // Load pending list if admin
   useEffect(() => {
@@ -140,6 +151,13 @@ const useGroupDetail = (groupId) => {
       dispatch(fetchGroupMembers({ groupId }))
     }
 
+    const handleRequestApproved = (payload) => {
+      socketDebugLog('socket event: group:request-approved', payload)
+      if (!payload?.groupId || String(payload.groupId) === String(groupId)) {
+        dispatch(fetchGroupDetail(groupId))
+      }
+    }
+
     const handleMemberBanned = (payload) => {
       socketDebugLog('socket event: group:member-banned', payload)
       dispatch(applyRealtimeMemberChange({ ...payload, status: 'banned' }))
@@ -154,6 +172,7 @@ const useGroupDetail = (groupId) => {
     socket.on('group:new-poll', handleNewPoll)
     socket.on('group:new-event', handleNewEvent)
     socket.on('group:member-joined', handleMemberJoined)
+    socket.on('group:request-approved', handleRequestApproved)
     socket.on('group:member-banned', handleMemberBanned)
 
     return () => {
@@ -168,6 +187,7 @@ const useGroupDetail = (groupId) => {
       socket.off('group:new-poll', handleNewPoll)
       socket.off('group:new-event', handleNewEvent)
       socket.off('group:member-joined', handleMemberJoined)
+      socket.off('group:request-approved', handleRequestApproved)
       socket.off('group:member-banned', handleMemberBanned)
     }
   }, [groupId, token, dispatch])

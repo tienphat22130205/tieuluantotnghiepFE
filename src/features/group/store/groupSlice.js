@@ -406,6 +406,7 @@ const initialState = {
   pendingMembers: [],
   isLoading: false,
   error: null,
+  postsError: null,
 }
 
 const groupSlice = createSlice({
@@ -421,6 +422,8 @@ const groupSlice = createSlice({
       state.events = []
       state.members = []
       state.pendingMembers = []
+      state.error = null
+      state.postsError = null
     },
     // Realtime action handlers
     appendRealtimeMessage: (state, action) => {
@@ -598,9 +601,17 @@ const groupSlice = createSlice({
       .addCase(joinGroup.fulfilled, (state, action) => {
         const res = action.payload || {}
         const membership = res.member || res.membership || {}
-        state.memberStatus = membership.status || 'approved'
+        const fallbackStatus = state.currentGroup?.privacy === 'private' ? 'pending' : 'approved'
+        const resolvedStatus = membership.status || fallbackStatus
+        state.memberStatus = resolvedStatus
         if (state.currentGroup) {
-          if (membership.status === 'approved') {
+          state.currentGroup.memberStatus = resolvedStatus
+          state.currentGroup.myMembership = {
+            ...(state.currentGroup.myMembership || {}),
+            role: membership.role || 'member',
+            status: resolvedStatus,
+          }
+          if (resolvedStatus === 'approved') {
             state.currentGroup.memberCount = (state.currentGroup.memberCount || 0) + 1
           }
         }
@@ -612,6 +623,8 @@ const groupSlice = createSlice({
         const groupId = action.meta.arg
         state.myGroups = state.myGroups.filter((g) => String(g._id) !== String(groupId))
         if (state.currentGroup) {
+          state.currentGroup.memberStatus = null
+          state.currentGroup.myMembership = null
           state.currentGroup.memberCount = Math.max(0, (state.currentGroup.memberCount || 1) - 1)
         }
       })
@@ -670,17 +683,16 @@ const groupSlice = createSlice({
 
       // Fetch Posts
       .addCase(fetchGroupPosts.pending, (state) => {
-        state.isLoading = true
+        state.postsError = null
       })
       .addCase(fetchGroupPosts.fulfilled, (state, action) => {
-        state.isLoading = false
+        state.postsError = null
         const payload = action.payload || {}
         const rawPosts = Array.isArray(payload.items) ? payload.items : (Array.isArray(payload) ? payload : [])
         state.posts = rawPosts.map(normalizeGroupPost)
       })
       .addCase(fetchGroupPosts.rejected, (state, action) => {
-        state.isLoading = false
-        state.error = action.payload
+        state.postsError = action.payload
       })
 
       // Create Post

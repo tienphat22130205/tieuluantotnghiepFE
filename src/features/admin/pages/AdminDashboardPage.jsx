@@ -94,6 +94,8 @@ const AdminDashboardPage = () => {
         unreadCount={adminNotifs.unreadCount}
         isLoading={adminNotifs.isLoading}
         isLiveConnected={adminNotifs.isLiveConnected}
+        pagination={adminNotifs.pagination}
+        onPageChange={adminNotifs.handlePageChange}
         onMarkAsRead={adminNotifs.markAsRead}
         onMarkAllAsRead={adminNotifs.markAllAsRead}
         onDeleteNotification={adminNotifs.deleteNotification}
@@ -112,6 +114,7 @@ const AdminDashboardPage = () => {
         error={moderation.postsError}
         busyPostId={moderation.busyPostId}
         onDeletePost={moderation.handleDeletePost}
+        onApprovePost={moderation.handleApprovePost}
         onRefresh={moderation.handleRefreshPosts}
         onPageChange={moderation.handlePostsPageChange}
         onFiltersChange={moderation.handlePostsFiltersChange}
@@ -127,6 +130,7 @@ const AdminDashboardPage = () => {
         error={moderation.commentsError}
         busyCommentId={moderation.busyCommentId}
         onDeleteComment={moderation.handleDeleteComment}
+        onApproveComment={moderation.handleApproveComment}
         onRefresh={moderation.handleRefreshComments}
         onPageChange={moderation.handleCommentsPageChange}
         onFiltersChange={moderation.handleCommentsFiltersChange}

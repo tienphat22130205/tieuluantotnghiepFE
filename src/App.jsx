@@ -17,8 +17,11 @@ import { useChatStore } from '@/features/chat/store/useChatStore'
 import { useNotificationStore } from '@/features/notification/store/useNotificationStore'
 import { usePresenceStore } from '@/features/chat/store/usePresenceStore'
 import { getSocket } from '@/services/socketClient'
+import api from '@/services/api'
 import CallModal from '@/features/chat/components/panel/CallModal'
 import { PageLoadingFallback } from '@/components/ui'
+
+let hasTriggeredAppWarmup = false
 
 // ──────────────────────────────────────────────
 // Lazy-loaded Pages – only loaded when navigated to
@@ -108,6 +111,13 @@ const RoleHomeRedirect = () => {
 const App = () => {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768)
   const { user, token } = useSelector((state) => state.auth)
+
+  // Wake up Render Backend & AI service once when web opens
+  useEffect(() => {
+    if (hasTriggeredAppWarmup) return
+    hasTriggeredAppWarmup = true
+    api.get('/ai/warmup', { timeout: 65000 }).catch(() => {})
+  }, [])
 
   // Debounced resize listener – prevents excessive re-renders during window resize
   useEffect(() => {

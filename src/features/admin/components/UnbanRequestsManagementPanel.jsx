@@ -234,7 +234,7 @@ const UnbanRequestsManagementPanel = ({
                         <button
                           type="button"
                           disabled={isBusy}
-                          onClick={() => handleReview(req.id, 'approved')}
+                          onClick={() => handleReview(req.id, 'approve')}
                           className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
                         >
                           {isBusy ? (t('admin.processing') || 'Đang xử lý...') : (t('admin.approve') || 'Chấp thuận')}
@@ -242,7 +242,7 @@ const UnbanRequestsManagementPanel = ({
                         <button
                           type="button"
                           disabled={isBusy}
-                          onClick={() => handleReview(req.id, 'rejected')}
+                          onClick={() => handleReview(req.id, 'reject')}
                           className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
                         >
                           {isBusy ? (t('admin.processing') || 'Đang xử lý...') : (t('admin.reject') || 'Từ chối')}

@@ -61,7 +61,8 @@ const GroupCard = ({ group }) => {
       } else {
         // Join
         const result = await dispatch(joinGroup(group._id)).unwrap()
-        const status = result?.member?.status || result?.membership?.status || 'approved'
+        const fallbackStatus = group.privacy === 'private' ? 'pending' : 'approved'
+        const status = result?.member?.status || result?.membership?.status || fallbackStatus
         setLocalStatus(status)
         if (status === 'pending') {
           toast.success('Đã gửi yêu cầu tham gia nhóm riêng tư. Chờ admin duyệt!')

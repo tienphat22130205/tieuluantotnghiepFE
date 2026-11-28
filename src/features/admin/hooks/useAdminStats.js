@@ -215,13 +215,81 @@ export const useAdminStats = ({ isAdmin, isModerator }) => {
           pendingUnbanRequests: Math.max(0, prev.pendingUnbanRequests - 1),
         }))
       } else if (type === 'post:created') {
-        setOverview((prev) => (prev ? { ...prev, totalPosts: (prev.totalPosts || 0) + 1 } : prev))
+        setOverview((prev) =>
+          prev
+            ? {
+                ...prev,
+                summary: {
+                  ...prev.summary,
+                  totalPosts: (prev.summary?.totalPosts || 0) + 1,
+                },
+              }
+            : prev
+        )
+      } else if (type === 'post:flagged') {
+        setOverview((prev) =>
+          prev
+            ? {
+                ...prev,
+                summary: {
+                  ...prev.summary,
+                  flaggedPosts: (prev.summary?.flaggedPosts || 0) + 1,
+                },
+              }
+            : prev
+        )
+      } else if (type === 'post:approved') {
+        setOverview((prev) =>
+          prev
+            ? {
+                ...prev,
+                summary: {
+                  ...prev.summary,
+                  flaggedPosts: Math.max(0, (prev.summary?.flaggedPosts || 0) - 1),
+                },
+              }
+            : prev
+        )
       } else if (type === 'post:deleted') {
-        setOverview((prev) => (prev ? { ...prev, totalPosts: Math.max(0, (prev.totalPosts || 0) - 1) } : prev))
+        const wasFlagged = Boolean(payload?.wasFlagged)
+        setOverview((prev) =>
+          prev
+            ? {
+                ...prev,
+                summary: {
+                  ...prev.summary,
+                  totalPosts: Math.max(0, (prev.summary?.totalPosts || 0) - 1),
+                  flaggedPosts: wasFlagged
+                    ? Math.max(0, (prev.summary?.flaggedPosts || 0) - 1)
+                    : (prev.summary?.flaggedPosts || 0),
+                },
+              }
+            : prev
+        )
       } else if (type === 'comment:added') {
-        setOverview((prev) => (prev ? { ...prev, totalComments: (prev.totalComments || 0) + 1 } : prev))
+        setOverview((prev) =>
+          prev
+            ? {
+                ...prev,
+                summary: {
+                  ...prev.summary,
+                  totalComments: (prev.summary?.totalComments || 0) + 1,
+                },
+              }
+            : prev
+        )
       } else if (type === 'comment:deleted') {
-        setOverview((prev) => (prev ? { ...prev, totalComments: Math.max(0, (prev.totalComments || 0) - 1) } : prev))
+        setOverview((prev) =>
+          prev
+            ? {
+                ...prev,
+                summary: {
+                  ...prev.summary,
+                  totalComments: Math.max(0, (prev.summary?.totalComments || 0) - 1),
+                },
+              }
+            : prev
+        )
       }
     }
 

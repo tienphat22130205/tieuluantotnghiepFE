@@ -5,9 +5,9 @@ import {
   AiFillHeart,
   AiOutlineUserAdd,
   AiOutlineLoading3Quarters,
+  AiOutlineWarning,
 } from 'react-icons/ai'
 import { FiArrowLeft } from 'react-icons/fi'
-import { toast } from 'react-toastify'
 import { Avatar } from '@/components/ui'
 import { usePreferences } from '@/context/PreferencesContext'
 import useNotifications from '../hooks/useNotifications'
@@ -35,8 +35,11 @@ const NotificationPage = () => {
     notifications,
     unreadCount,
     isLoading,
+    isLoadingMore,
+    hasMore,
     error,
     isUpdating,
+    loadMoreNotifications,
     markAsRead,
     markAllAsRead,
   } = useNotifications()
@@ -137,7 +140,10 @@ const NotificationPage = () => {
           {/* Notifications Items List */}
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {filteredNotifications.map((item) => {
-              const senderName = item.sender?.fullName || item.actor?.full_name || item.actor?.fullName || item.user?.fullName || item.title || 'Người dùng'
+              const isModerationAlert = item.type === 'post_deleted' || item.type === 'comment_deleted'
+              const senderName = isModerationAlert
+                ? 'Hệ thống kiểm duyệt Zivo'
+                : (item.sender?.fullName || item.actor?.full_name || item.actor?.fullName || item.user?.fullName || item.title || 'Người dùng')
               const senderAvatar = item.sender?.avatar || item.actor?.avatar || item.actor?.avatarUrl || item.actor?.profilePicture || item.user?.avatar || ''
               const isFollowType = item.type === 'follow' || item.type === 'friend'
 
@@ -146,7 +152,11 @@ const NotificationPage = () => {
                   key={item.id}
                   onClick={() => handleNotificationClick(item)}
                   className={`flex items-start justify-between gap-3 py-3.5 px-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-2xl transition cursor-pointer ${
-                    item.isUnread ? 'bg-primary-50/40 dark:bg-primary-950/30' : ''
+                    isModerationAlert && item.isUnread
+                      ? 'bg-amber-50/70 dark:bg-amber-950/30'
+                      : item.isUnread
+                        ? 'bg-primary-50/40 dark:bg-primary-950/30'
+                        : ''
                   }`}
                 >
                   <div className="relative shrink-0 w-11 h-11">
@@ -156,8 +166,14 @@ const NotificationPage = () => {
                       size="md"
                       className="w-11 h-11 rounded-full ring-2 ring-white dark:ring-slate-800 shadow-xs object-cover"
                     />
-                    <div className="absolute -bottom-0.5 -right-0.5 z-10 w-4.5 h-4.5 rounded-full bg-primary-600 border-2 border-white dark:border-slate-900 flex items-center justify-center text-white shadow-xs">
-                      {isFollowType ? (
+                    <div
+                      className={`absolute -bottom-0.5 -right-0.5 z-10 w-4.5 h-4.5 rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center text-white shadow-xs ${
+                        isModerationAlert ? 'bg-amber-500' : 'bg-primary-600'
+                      }`}
+                    >
+                      {isModerationAlert ? (
+                        <AiOutlineWarning size={10} />
+                      ) : isFollowType ? (
                         <AiOutlineUserAdd size={10} strokeWidth={2} />
                       ) : (
                         <AiFillHeart size={10} />
@@ -187,6 +203,20 @@ const NotificationPage = () => {
               )
             })}
           </div>
+
+          {!isLoading && !error && hasMore && (
+            <div className="pt-4 flex justify-center">
+              <button
+                type="button"
+                onClick={loadMoreNotifications}
+                disabled={isLoadingMore}
+                className="rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-60 disabled:cursor-not-allowed transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isLoadingMore && <AiOutlineLoading3Quarters size={14} className="animate-spin text-primary-600" />}
+                {isLoadingMore ? t('notifications.loadingMore') : t('notifications.loadMore')}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

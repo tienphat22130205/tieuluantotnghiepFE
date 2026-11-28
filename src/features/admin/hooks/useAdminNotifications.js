@@ -22,6 +22,7 @@ export const useAdminNotifications = ({ isAdmin, isModerator } = {}) => {
 
   const canAccess = Boolean(isAdmin || isModerator)
   const socketRef = useRef(null)
+  const pageRef = useRef(1)
 
   // Fetch list of admin notifications
   const loadNotifications = useCallback(async (opts = {}) => {
@@ -30,7 +31,8 @@ export const useAdminNotifications = ({ isAdmin, isModerator } = {}) => {
     try {
       const type = opts.type ?? filterType
       const unread = opts.unreadOnly ?? unreadOnly
-      const page = opts.page ?? pagination.page
+      const page = Math.max(1, Number(opts.page ?? pageRef.current) || 1)
+      pageRef.current = page
 
       const response = await adminNotificationService.getAdminNotifications({
         page,
@@ -43,21 +45,29 @@ export const useAdminNotifications = ({ isAdmin, isModerator } = {}) => {
       const meta = response?.pagination || response?.data?.pagination || {}
       const count = response?.unreadCount ?? response?.data?.unreadCount ?? 0
 
+      const nextPage = Math.max(1, Number(meta.page) || page)
+      pageRef.current = nextPage
+
       setNotifications(items)
       setUnreadCount(Math.max(0, Number(count) || 0))
       setPagination((prev) => ({
         ...prev,
-        page: meta.page || prev.page,
-        limit: meta.limit || prev.limit,
-        totalItems: meta.totalItems || items.length,
-        totalPages: meta.totalPages || 1,
+        page: nextPage,
+        limit: Number(meta.limit) || prev.limit,
+        totalItems: Number.isFinite(Number(meta.totalItems)) ? Number(meta.totalItems) : items.length,
+        totalPages: Math.max(1, Number(meta.totalPages) || 1),
       }))
     } catch (err) {
       console.error('Failed to load admin notifications:', err)
     } finally {
       setIsLoading(false)
     }
-  }, [canAccess, filterType, unreadOnly, pagination.page, pagination.limit])
+  }, [canAccess, filterType, unreadOnly, pagination.limit])
+
+  const handlePageChange = useCallback((nextPage) => {
+    const safePage = Math.max(1, Number(nextPage) || 1)
+    loadNotifications({ page: safePage })
+  }, [loadNotifications])
 
   // Fetch unread count only
   const loadUnreadCount = useCallback(async () => {
@@ -108,6 +118,16 @@ export const useAdminNotifications = ({ isAdmin, isModerator } = {}) => {
       setNotifications((prev) =>
         prev.filter((item) => item._id !== notificationId && item.id !== notificationId)
       )
+      setPagination((prev) => {
+        const totalItems = Math.max(0, prev.totalItems - 1)
+        const totalPages = Math.max(1, Math.ceil(totalItems / Math.max(prev.limit, 1)))
+        return {
+          ...prev,
+          totalItems,
+          totalPages,
+          page: Math.min(prev.page, totalPages),
+        }
+      })
       loadUnreadCount()
     } catch (err) {
       console.error('Failed to delete notification:', err)
@@ -118,8 +138,15 @@ export const useAdminNotifications = ({ isAdmin, isModerator } = {}) => {
   const clearAll = useCallback(async () => {
     try {
       await adminNotificationService.clearAllAdminNotifications()
+      pageRef.current = 1
       setNotifications([])
       setUnreadCount(0)
+      setPagination((prev) => ({
+        ...prev,
+        page: 1,
+        totalItems: 0,
+        totalPages: 1,
+      }))
       toast.success('Đã xóa tất cả thông báo')
     } catch (err) {
       console.error('Failed to clear notifications:', err)
@@ -160,12 +187,22 @@ export const useAdminNotifications = ({ isAdmin, isModerator } = {}) => {
       // Play chime sound
       playNotificationChime()
 
-      // Add to list and increment unread
-      setNotifications((prev) => {
-        const id = payload._id || payload.id
-        const exists = prev.some((n) => n._id === id || n.id === id)
-        if (exists) return prev
-        return [payload, ...prev]
+      // Add to list (only prepend when viewing page 1) and increment unread + total count
+      if (pageRef.current === 1) {
+        setNotifications((prev) => {
+          const id = payload._id || payload.id
+          const exists = prev.some((n) => n._id === id || n.id === id)
+          if (exists) return prev
+          return [payload, ...prev]
+        })
+      }
+      setPagination((prev) => {
+        const totalItems = prev.totalItems + 1
+        return {
+          ...prev,
+          totalItems,
+          totalPages: Math.max(1, Math.ceil(totalItems / Math.max(prev.limit, 1))),
+        }
       })
       setUnreadCount((prev) => prev + 1)
 
@@ -216,6 +253,7 @@ export const useAdminNotifications = ({ isAdmin, isModerator } = {}) => {
     setUnreadOnly,
     pagination,
     setPagination,
+    handlePageChange,
     loadNotifications,
     loadUnreadCount,
     markAsRead,
