@@ -63,6 +63,10 @@ const resolveNotificationAction = (item, notificationId) => {
   const actorIdentifier = actor?.username ? String(actor.username).replace(/^@/, '') : (actor?._id || actor?.id || item?.actorId || null)
   const postId = resolveNotificationPostId(item, notificationId)
 
+  if (type === 'post_deleted') {
+    return { label: 'Xem chi tiết', path: '/notifications' }
+  }
+
   if (postId) {
     return { label: 'Mở bài viết', path: `/post/${postId}` }
   }
@@ -80,19 +84,30 @@ const resolveNotificationAction = (item, notificationId) => {
 
 export const normalizeNotification = (item) => {
   const id = item?._id || item?.id
+  const type = item?.type || 'system'
+  const isModerationAlert = type === 'post_deleted' || type === 'comment_deleted'
   const actor = item?.actor || item?.fromUser || item?.sender || item?.user || item?.author || null
-  const actorName = actor?.full_name || actor?.fullName || actor?.name || actor?.username || item?.senderName || item?.actorName || 'Ai đó'
-  const avatar = actor?.avatar || actor?.avatarUrl || actor?.profilePicture || actor?.profile_picture || item?.avatar || item?.senderAvatar || null
+  const actorName = isModerationAlert
+    ? 'Hệ thống kiểm duyệt Zivo'
+    : (actor?.full_name || actor?.fullName || actor?.name || actor?.username || item?.senderName || item?.actorName || 'Ai đó')
+  const avatar = isModerationAlert
+    ? null
+    : (actor?.avatar || actor?.avatarUrl || actor?.profilePicture || actor?.profile_picture || item?.avatar || item?.senderAvatar || null)
 
   const action = resolveNotificationAction(item, id)
-  const type = item?.type || 'system'
   const isRead = Boolean(item?.isRead || item?.read || item?.readAt)
   const isDeleted = Boolean(item?.isDeleted || item?.deletedAt || item?.deleted_at)
 
   return {
     id,
     type,
-    title: item?.title || `${actorName} có cập nhật mới`,
+    title:
+      item?.title ||
+      (type === 'post_deleted'
+        ? 'Cảnh báo vi phạm bài viết'
+        : type === 'comment_deleted'
+          ? 'Cảnh báo vi phạm bình luận'
+          : `${actorName} có cập nhật mới`),
     description: item?.description || item?.content || item?.message || 'Bạn có một thông báo mới.',
     createdAt: item?.createdAt || item?.created_at || new Date().toISOString(),
     actionLabel: action.label,

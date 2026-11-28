@@ -89,7 +89,9 @@
     "empty": "No notifications",
     "emptySub": "When you have new notifications or interactions, they will appear here.",
     "new": "New",
-    "earlier": "Earlier"
+    "earlier": "Earlier",
+    "loadMore": "Load more notifications",
+    "loadingMore": "Loading more..."
   },
   "chat": {
     "title": "Chats",
@@ -419,7 +421,43 @@
     "noTrendingData": "No trending posts.",
     "engagementScore": "Engagement Score",
     "engagementTrendChart": "Engagement Trend Over Time",
-    "quantity": "Quantity"
+    "quantity": "Quantity",
+    "aiStatus": "AI Moderation",
+    "aiApproved": "Safe",
+    "aiFlagged": "AI Flagged",
+    "aiReviewedSafe": "Verified Safe",
+    "onlyFlaggedPosts": "AI flagged only",
+    "sortFlaggedFirst": "AI flagged first",
+    "approveFlaggedPost": "Mark as safe (clear AI flag)",
+    "aiSafetyScore": "AI Safety Score",
+    "aiModerationReasons": "AI Warning Details",
+    "approveFlaggedSuccess": "Post verified safe and AI flag cleared.",
+    "approveFlaggedError": "Unable to mark post as safe.",
+    "selectDeleteReason": "-- Select reason --",
+    "enterCustomReason": "Enter custom reason...",
+    "customReasonOption": "Other reason (custom input)...",
+    "selectBanReason": "-- Select common ban reason --",
+    "enterCustomBanReason": "Enter custom ban reason...",
+    "onlyFlaggedComments": "AI flagged comments only",
+    "approveFlaggedComment": "Mark comment safe (clear AI flag)",
+    "approveFlaggedCommentSuccess": "Comment verified safe and AI flag cleared.",
+    "approveFlaggedCommentError": "Unable to mark comment as safe.",
+    "postModerationReasons": {
+      "toxicHarassment": "Hate speech, harassment, or personal attacks",
+      "spamScam": "Spam, unsolicited ads, or scam content",
+      "misinformation": "Misinformation or misleading content",
+      "nsfwSensitive": "Sensitive or inappropriate (NSFW) content",
+      "violence": "Violence or dangerous behavior",
+      "illegalGoods": "Illegal goods or unlawful content",
+      "copyrightPrivacy": "Copyright or privacy violation"
+    },
+    "userBanReasons": {
+      "repeatedViolations": "Repeated community guideline violations",
+      "severeHarassment": "Harassing, threatening, or attacking other users",
+      "spamScamAccount": "Account spreading spam, scams, or malicious links",
+      "impersonation": "Impersonation or fake identity",
+      "illegalActivity": "Posting or trading prohibited content or illegal goods"
+    }
   },
   "story": {
     "title": "Stories",

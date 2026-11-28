@@ -100,10 +100,18 @@ const CreatePostPage = () => {
 
   const handleGenerateFromModal = async () => {
     setIsAIModalOpen(false)
-    setPickedAiHashtags(normalizeHashtagInput(hashtags))
+    setPickedAiHashtags(aiOptions.includeHashtags ? normalizeHashtagInput(hashtags) : [])
     setIsCaptionModalOpen(true)
     const ok = await handleAIGenerate()
     if (!ok) setIsCaptionModalOpen(false)
+  }
+
+  const handleToggleAiTag = (tag) => {
+    setPickedAiHashtags((prev) => {
+      const next = prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+      setHashtags(next.join(' '))
+      return next
+    })
   }
 
   return (
@@ -362,8 +370,8 @@ const CreatePostPage = () => {
             selectedIndex={selectedCaptionIndex}
             isLoading={isAILoading}
             onClose={() => { if (!isAILoading) setIsCaptionModalOpen(false) }}
-            onToggleTag={tag => setPickedAiHashtags(prev => prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag])}
-            onApplyHashtags={tags => setHashtags(tags.join(' '))}
+            onToggleTag={handleToggleAiTag}
+            onApplyHashtags={(tags) => setHashtags(tags.join(' '))}
             onUseCaption={handleUseAICaption}
           />
         </>

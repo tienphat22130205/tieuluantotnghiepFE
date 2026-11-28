@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { usePreferences } from '@/context/PreferencesContext'
 import {
   Bell,
   CheckCheck,
@@ -91,6 +92,13 @@ const getTypeConfig = (type) => {
         bg: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-400 border-sky-200 dark:border-sky-800',
         badge: 'bg-sky-500 text-white',
       }
+    case 'post_flagged':
+      return {
+        icon: AlertTriangle,
+        label: 'AI cảnh báo',
+        bg: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border-amber-200 dark:border-amber-800',
+        badge: 'bg-amber-500 text-white',
+      }
     case 'post_deleted':
       return {
         icon: Trash2,
@@ -104,6 +112,13 @@ const getTypeConfig = (type) => {
         label: 'Bình luận mới',
         bg: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800',
         badge: 'bg-indigo-500 text-white',
+      }
+    case 'comment_flagged':
+      return {
+        icon: AlertTriangle,
+        label: 'AI cảnh báo bình luận',
+        bg: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border-amber-200 dark:border-amber-800',
+        badge: 'bg-amber-500 text-white',
       }
     default:
       return {
@@ -120,15 +135,22 @@ const AdminNotificationsPanel = ({
   unreadCount = 0,
   isLoading = false,
   isLiveConnected = false,
+  pagination = { page: 1, limit: 30, totalItems: 0, totalPages: 1 },
+  onPageChange,
   onMarkAsRead,
   onMarkAllAsRead,
   onDeleteNotification,
   onClearAll,
   onNavigateSection,
 }) => {
+  const { t } = usePreferences()
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [showUnreadOnly, setShowUnreadOnly] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+
+  const currentPage = Math.max(1, Number(pagination?.page) || 1)
+  const totalPages = Math.max(1, Number(pagination?.totalPages) || 1)
+  const totalItems = Number(pagination?.totalItems) || 0
 
   // Categories filter
   const filteredNotifications = useMemo(() => {
@@ -141,7 +163,7 @@ const AdminNotificationsPanel = ({
       if (selectedCategory === 'users' && !['user_registered', 'user_banned', 'user_unbanned', 'user_role_changed'].includes(item.type)) {
         return false
       }
-      if (selectedCategory === 'content' && !['post_created', 'post_deleted', 'comment_created', 'comment_deleted'].includes(item.type)) {
+      if (selectedCategory === 'content' && !['post_created', 'post_flagged', 'post_deleted', 'comment_created', 'comment_flagged', 'comment_deleted'].includes(item.type)) {
         return false
       }
 
@@ -161,16 +183,16 @@ const AdminNotificationsPanel = ({
   const statsCounts = useMemo(() => {
     const unbanReqCount = notifications.filter((n) => n.type === 'unban_request').length
     const newUsersCount = notifications.filter((n) => n.type === 'user_registered').length
-    const contentCount = notifications.filter((n) => ['post_created', 'comment_created'].includes(n.type)).length
+    const contentCount = notifications.filter((n) => ['post_created', 'post_flagged', 'comment_created', 'comment_flagged'].includes(n.type)).length
 
     return {
-      total: notifications.length,
+      total: Math.max(totalItems, notifications.length),
       unread: unreadCount,
       unban: unbanReqCount,
       users: newUsersCount,
       content: contentCount,
     }
-  }, [notifications, unreadCount])
+  }, [notifications, unreadCount, totalItems])
 
   return (
     <div className="space-y-5">
@@ -450,6 +472,37 @@ const AdminNotificationsPanel = ({
               </div>
             )
           })}
+        </div>
+      )}
+
+      {!isLoading && (notifications.length > 0 || currentPage > 1) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            {totalItems > 0
+              ? `Trang ${currentPage}/${totalPages} · ${totalItems} thông báo`
+              : `${t('admin.page') || 'Trang'} ${currentPage}/${totalPages}`}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={currentPage <= 1 || isLoading || !onPageChange}
+              onClick={() => onPageChange?.(currentPage - 1)}
+              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              {t('admin.prevPage') || 'Trang trước'}
+            </button>
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+              {t('admin.page') || 'Trang'} {currentPage}/{totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={currentPage >= totalPages || isLoading || !onPageChange}
+              onClick={() => onPageChange?.(currentPage + 1)}
+              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              {t('admin.nextPage') || 'Trang sau'}
+            </button>
+          </div>
         </div>
       )}
     </div>

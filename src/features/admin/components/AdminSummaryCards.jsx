@@ -11,7 +11,9 @@ const AdminSummaryCards = ({
   const { t } = usePreferences()
   const activeUsers = userStats?.activeUsers ?? users.filter((user) => user.status === 'active').length
   const lockedUsers = userStats?.lockedUsers ?? (users.length - activeUsers)
-  const pendingPosts = posts.filter((post) => post.status === 'pending').length
+  const pendingPosts =
+    overview?.summary?.flaggedPosts ??
+    posts.filter((post) => post.aiModeration?.decision === 'FLAGGED_FOR_REVIEW').length
   const totalPosts = overview?.summary?.totalPosts ?? posts.length
 
   const cards = [

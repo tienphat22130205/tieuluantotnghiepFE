@@ -57,6 +57,19 @@ const resolveAuthorName = (author, fallbackItem = {}) => {
   )
 }
 
+const normalizeAiModeration = (rawModeration) => {
+  const rawScore = Number(rawModeration?.safetyScore)
+  return {
+    decision: rawModeration?.decision || 'APPROVED',
+    safetyScore: Number.isFinite(rawScore) ? rawScore : 1.0,
+    violationCategories: Array.isArray(rawModeration?.violationCategories) ? rawModeration.violationCategories : [],
+    toxicKeywordsFound: Array.isArray(rawModeration?.toxicKeywordsFound) ? rawModeration.toxicKeywordsFound : [],
+    reasons: Array.isArray(rawModeration?.reasons) ? rawModeration.reasons : [],
+    reviewedByModerator: Boolean(rawModeration?.reviewedByModerator),
+    reviewedAt: rawModeration?.reviewedAt || null,
+  }
+}
+
 const normalizePost = (item) => {
   const id = item?._id || item?.id || item?.postId || item?.post_id
   if (!id) return null
@@ -79,6 +92,7 @@ const normalizePost = (item) => {
     comments,
     interactions: likes + comments,
     isDeleted: Boolean(item?.isDeleted || item?.deletedAt || item?.deleted_at),
+    aiModeration: normalizeAiModeration(item?.aiModeration),
     raw: item,
   }
 }
@@ -99,6 +113,7 @@ const normalizeComment = (postId, postContent, item) => {
     avatar: author?.avatar || item?.avatar || null,
     content: item?.content || item?.text || '--',
     createdAt: item?.created_at || item?.createdAt || null,
+    aiModeration: normalizeAiModeration(item?.aiModeration),
   }
 }
 
@@ -120,7 +135,14 @@ const listRecentPosts = async () => {
     .filter(Boolean)
 }
 
-const listManagedPosts = async ({ page = 1, limit = 20, sortBy = 'createdAt', search = '', filterDeleted = false } = {}) => {
+const listManagedPosts = async ({
+  page = 1,
+  limit = 20,
+  sortBy = 'createdAt',
+  search = '',
+  filterDeleted = false,
+  filterFlagged = false,
+} = {}) => {
   const response = await api.get('/posts/management/all', {
     params: {
       page,
@@ -128,6 +150,7 @@ const listManagedPosts = async ({ page = 1, limit = 20, sortBy = 'createdAt', se
       sortBy,
       search: search?.trim(),
       filterDeleted: filterDeleted ? 'true' : 'false',
+      filterFlagged: filterFlagged ? 'true' : 'false',
     },
   })
 
@@ -140,7 +163,7 @@ const listManagedPosts = async ({ page = 1, limit = 20, sortBy = 'createdAt', se
   }
 }
 
-const listManagedComments = async ({ page = 1, limit = 20, search = '' } = {}) => {
+const listManagedComments = async ({ page = 1, limit = 20, search = '', filterFlagged = false } = {}) => {
   const response = await api.get('/posts/management/all', {
     params: {
       page,
@@ -148,6 +171,7 @@ const listManagedComments = async ({ page = 1, limit = 20, search = '' } = {}) =
       sortBy: 'createdAt',
       search: search?.trim(),
       filterDeleted: 'false',
+      filterFlaggedComments: filterFlagged ? 'true' : 'false',
     },
   })
 
@@ -161,7 +185,7 @@ const listManagedComments = async ({ page = 1, limit = 20, search = '' } = {}) =
 
     return nestedComments
       .map((comment) => normalizeComment(postId, postContent, comment))
-      .filter(Boolean)
+      .filter((comment) => Boolean(comment) && (!filterFlagged || comment.aiModeration?.decision === 'FLAGGED_FOR_REVIEW'))
   })
 
   return {
@@ -202,12 +226,20 @@ const deletePostByModerator = async (postId, reason) => {
   })
 }
 
+const approveFlaggedPostByModerator = async (postId) => {
+  return api.patch(`/posts/${postId}/moderator/approve`)
+}
+
 const deleteCommentByModerator = async ({ postId, commentId, reason }) => {
   return api.delete(`/posts/${postId}/comments/${commentId}/moderator`, {
     data: {
       reason: reason?.trim(),
     },
   })
+}
+
+const approveFlaggedCommentByModerator = async ({ postId, commentId }) => {
+  return api.patch(`/posts/${postId}/comments/${commentId}/moderator/approve`)
 }
 
 const normalizeOverviewStats = (response) => {
@@ -223,6 +255,7 @@ const normalizeOverviewStats = (response) => {
       totalPosts: Number(summary?.totalPosts || 0),
       totalLikes: Number(summary?.totalLikes || 0),
       totalComments: Number(summary?.totalComments || 0),
+      flaggedPosts: Number(summary?.flaggedPosts || 0),
     },
     topPosts: topPosts.map((item) => normalizeStatsPost(item)).filter(Boolean),
     postTypes: {
@@ -316,7 +349,9 @@ const adminModerationService = {
   listManagedComments,
   listRecentComments,
   deletePostByModerator,
+  approveFlaggedPostByModerator,
   deleteCommentByModerator,
+  approveFlaggedCommentByModerator,
   getPostStatistics,
   getTrendingPosts,
   getPostsOverTime,

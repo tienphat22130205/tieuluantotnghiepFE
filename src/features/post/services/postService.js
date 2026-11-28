@@ -59,7 +59,10 @@ const postService = {
 
   // Tìm kiếm bài viết
   searchPosts: (q, page = 1, limit = 10, options = {}) =>
-    api.get('/posts/search', { params: { q, page, limit, ...options } }),
+    api.get('/posts/search', {
+      params: { q, page, limit, ...options },
+      timeout: Number(import.meta.env.VITE_AI_SEARCH_TIMEOUT_MS || 70000),
+    }),
 
   // Lấy bài viết của 1 user cụ thể
   getByUser: async (userId, page = 1) => {
