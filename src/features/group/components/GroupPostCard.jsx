@@ -76,7 +76,8 @@ const GroupPostCard = ({ post, groupId, isAdmin }) => {
       await dispatch(deleteGroupPost({ groupId, postId: post._id })).unwrap()
       toast.success('Xóa bài viết thành công!')
     } catch (err) {
-      toast.error(err?.message || 'Xóa bài viết thất bại!')
+      const errMsg = typeof err === 'string' ? err : err?.message
+      toast.error(errMsg || 'Xóa bài viết thất bại!')
     }
   }
 
@@ -96,7 +97,8 @@ const GroupPostCard = ({ post, groupId, isAdmin }) => {
       setCommentText('')
       toast.success('Đã thêm bình luận!')
     } catch (err) {
-      toast.error(err?.message || 'Bình luận thất bại!')
+      const errMsg = typeof err === 'string' ? err : err?.message
+      toast.error(errMsg || 'Bình luận thất bại!')
     } finally {
       setSubmittingComment(false)
     }
@@ -108,7 +110,8 @@ const GroupPostCard = ({ post, groupId, isAdmin }) => {
       await dispatch(deleteGroupComment({ groupId, postId: post._id, commentId })).unwrap()
       toast.success('Đã xóa bình luận!')
     } catch (err) {
-      toast.error(err?.message || 'Xóa bình luận thất bại!')
+      const errMsg = typeof err === 'string' ? err : err?.message
+      toast.error(errMsg || 'Xóa bình luận thất bại!')
     }
   }
 

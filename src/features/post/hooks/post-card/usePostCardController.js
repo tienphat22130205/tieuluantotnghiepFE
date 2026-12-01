@@ -461,6 +461,8 @@ const usePostCardController = (post) => {
       setReplyToComment(null)
     } catch (err) {
       console.error('Add comment failed:', err)
+      const errMsg = typeof err === 'string' ? err : err?.message
+      toast.error(errMsg || 'Không thể gửi bình luận. Vui lòng thử lại!')
     } finally {
       setIsCommenting(false)
     }

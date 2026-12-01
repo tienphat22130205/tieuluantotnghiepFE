@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
+import { toast } from 'react-toastify'
 import postService from '../services/postService'
 import { toggleLike } from '../store/postSlice'
 import { getSocket } from '@/services/socketClient'
@@ -351,6 +352,8 @@ const usePostDetailPage = (postId) => {
       } : prev))
     } catch (err) {
       console.error('Comment error:', err)
+      const errMsg = typeof err === 'string' ? err : err?.message
+      toast.error(errMsg || 'Không thể gửi bình luận. Vui lòng thử lại!')
     } finally {
       setIsCommenting(false)
     }
@@ -371,6 +374,8 @@ const usePostDetailPage = (postId) => {
       } : prev))
     } catch (err) {
       console.error('Delete comment error:', err)
+      const errMsg = typeof err === 'string' ? err : err?.message
+      toast.error(errMsg || 'Xóa bình luận thất bại!')
     } finally {
       setDeletingCommentId(null)
     }
